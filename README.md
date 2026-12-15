@@ -14,21 +14,28 @@ task release:build
 
 Models are started with `llama-server -hf ...`, so model files do not need to be committed or placed under this repository. On first run, llama.cpp downloads the GGUF files into its cache.
 
-- `task server:lfm25-jp`
-  - Model: `LiquidAI/LFM2.5-1.2B-JP-202606-GGUF:Q4_K_M`
-- `task server:gemma4-e2b-qat`
-  - Model: `google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0`
-- `task server:gemma4-e4b-qat`
-  - Model: `google/gemma-4-E4B-it-qat-q4_0-gguf:Q4_0`
-- `task server:gemma4-12b-qat`
-  - Model: `google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0`
-- `task server:gemma4-26b-a4b-qat`
-  - Model: `google/gemma-4-26B-A4B-it-qat-q4_0-gguf:Q4_0`
+| Task | Use | Hugging Face model |
+| --- | --- | --- |
+| `task server:lfm25-jp` | Japanese chat | `LiquidAI/LFM2.5-1.2B-JP-202606-GGUF:Q4_K_M` |
+| `task server:lfm3-1.7b` | Lightweight multilingual chat and tool use | `LiquidAI/LFM3-1.7B-GGUF:Q4_K_M` |
+| `task server:hy-mt3-1.8b` | Fast translation | `tencent/Hy-MT3-1.8B-GGUF:Q4_K_M` |
+| `task server:hy-mt3-7b` | Higher-quality translation | `tencent/Hy-MT3-7B-GGUF:Q4_K_M` |
+| `task server:gemma4-12b-qat` | General chat and multimodal input | `google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0` |
+
+Run one task at a time on the default port. Use `build/bin/llama-server --cache-list` to see downloaded models.
+
+For [Hy-MT3](https://huggingface.co/tencent/Hy-MT3-7B-GGUF), specify the target language in the user message. For example, send the following prompt without a system message.
+
+```text
+Translate the following text into Japanese. Output only the translation.
+
+The meeting has been moved to Friday.
+```
 
 ## Serving models with llama-server
 
 `llama-server` exposes an OpenAI-compatible API.
-Open WebUI can connect to it with `http://host.docker.internal:8080/v1`.
+The default local endpoint is `http://127.0.0.1:9931/v1`. For Open WebUI running in Docker, use `http://host.docker.internal:9931/v1` if the host server is reachable from the container.
 
 Important options:
 
