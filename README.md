@@ -5,7 +5,7 @@ A local workspace for building llama.cpp and running local GGUF models.
 ## Checkout and build
 
 ```sh
-git -C llama.cpp checkout b10456
+git submodule update --init llama.cpp
 task release:configure
 task release:build
 ```
