@@ -45,37 +45,32 @@ tasks:
                   HF_REPO: LiquidAI/LFM2.5-1.2B-JP-202606-GGUF:Q4_K_M
                   ALIAS: lfm25-12b-jp-202606-q4
 
-    server:hy-mt2-1.8b:
-        desc: "Run Tencent Hy-MT2 1.8B translation server"
+    server:lfm3-1.7b:
+        desc: "Run LFM3 1.7B server"
+        cmd: >-
+            {{.LLAMA_SERVER}}
+            -hf LiquidAI/LFM3-1.7B-GGUF:Q4_K_M
+            --alias lfm3-1.7b-q4
+            {{.LLAMA_SERVER_COMMON_ARGS}}
+            --temp 0.1
+            --top-k 50
+            --repeat-penalty 1.1
+
+    server:hy-mt3-1.8b:
+        desc: "Run Tencent Hy-MT3 1.8B translation server"
         cmds:
             - task: server:hf:translation
               vars:
-                  HF_REPO: tencent/Hy-MT2-1.8B-GGUF:Q4_K_M
-                  ALIAS: hy-mt2-1.8b-q4
+                  HF_REPO: tencent/Hy-MT3-1.8B-GGUF:Q4_K_M
+                  ALIAS: hy-mt3-1.8b-q4
 
-    server:hy-mt2-7b:
-        desc: "Run Tencent Hy-MT2 7B translation server"
+    server:hy-mt3-7b:
+        desc: "Run Tencent Hy-MT3 7B translation server"
         cmds:
             - task: server:hf:translation
               vars:
-                  HF_REPO: tencent/Hy-MT2-7B-GGUF:Q4_K_M
-                  ALIAS: hy-mt2-7b-q4
-
-    server:gemma4-e2b-qat:
-        desc: "Run Gemma 4 E2B IT QAT server"
-        cmds:
-            - task: server:hf
-              vars:
-                  HF_REPO: google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0
-                  ALIAS: gemma4-e2b-it-qat-q4
-
-    server:gemma4-e4b-qat:
-        desc: "Run Gemma 4 E4B IT QAT server"
-        cmds:
-            - task: server:hf
-              vars:
-                  HF_REPO: google/gemma-4-E4B-it-qat-q4_0-gguf:Q4_0
-                  ALIAS: gemma4-e4b-it-qat-q4
+                  HF_REPO: tencent/Hy-MT3-7B-GGUF:Q4_K_M
+                  ALIAS: hy-mt3-7b-q4
 
     server:gemma4-12b-qat:
         desc: "Run Gemma 4 12B IT QAT server"
@@ -84,11 +79,3 @@ tasks:
               vars:
                   HF_REPO: google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0
                   ALIAS: gemma4-12b-it-qat-q4
-
-    server:gemma4-26b-a4b-qat:
-        desc: "Run Gemma 4 26B A4B IT QAT server"
-        cmds:
-            - task: server:hf
-              vars:
-                  HF_REPO: google/gemma-4-26B-A4B-it-qat-q4_0-gguf:Q4_0
-                  ALIAS: gemma4-26b-a4b-it-qat-q4
