@@ -25,19 +25,22 @@ To limit build parallelism, run `CMAKE_BUILD_PARALLEL_LEVEL=4 task release:build
 ## AMD GPU build on Linux
 
 Install the [ROCm SDK](https://github.com/ROCm/TheRock/blob/main/RELEASES.md#installing-multi-arch-tarballs) for your GPU, including the HIP compiler, hipBLAS, and rocBLAS. On WSL2, start from a shell with working [ROCDXG support](https://rocm.docs.amd.com/projects/rocm-cli/en/latest/install/wsl.html).
-Set `ROCM_PATH` to the SDK directory if you installed it outside `/opt/rocm`.
+Task uses `ROCM_PATH` when set, then `local/rocm` if it exists, then `/opt/rocm`.
+For a project-local SDK extracted to `local/rocm-10.2.0/`, create the link once:
+
+```sh
+ln -s rocm-10.2.0 local/rocm
+```
+
 The commands below target the Radeon RX 9070 XT (`gfx1201`). Use the architecture of your GPU if it differs.
 
 ```sh
-export ROCM_PATH="$PWD/local/rocm-10.2.0"
-task release:configure BACKEND=hip GPU_TARGETS=gfx1201
-task release:build BACKEND=hip
-LD_LIBRARY_PATH="$ROCM_PATH/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  build-linux-hip/bin/llama-server --list-devices
+task release:hip GPU_TARGETS=gfx1201
+task server:list-devices BACKEND=hip
 task server:lfm25-jp BACKEND=hip
 ```
 
-HIP artifacts go to `build-linux-hip/`. Pass `BACKEND=hip` to the build, clean, and server tasks to select them. Keep `ROCM_PATH` set when running HIP server tasks so they load the libraries from the SDK used for the build.
+HIP artifacts go to `build-linux-hip/`. Pass `BACKEND=hip` to the build, clean, and server tasks to select them. Run `release:hip` again after switching SDKs so the build and server tasks use the same SDK.
 
 ## Server tasks
 

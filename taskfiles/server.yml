@@ -12,6 +12,10 @@ vars:
         --jinja
 
 tasks:
+    list-devices:
+        desc: "List devices available to llama-server"
+        cmd: '{{.LLAMA_SERVER}} --list-devices'
+
     hf:
         internal: true
         requires:

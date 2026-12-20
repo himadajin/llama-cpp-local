@@ -4,13 +4,23 @@ vars:
     CMAKE_RELEASE_ARGS: >-
         -G Ninja
         -S llama.cpp
-        -B {{.BUILD_DIR | shellQuote}}
         -DCMAKE_BUILD_TYPE=Release
         -DGGML_NATIVE=ON
         -DBUILD_SHARED_LIBS=OFF
         -DLLAMA_OPENSSL=ON
 
 tasks:
+    hip:
+        desc: "Configure and build HIP release"
+        platforms: [linux]
+        cmds:
+            - task: configure:hip
+              vars:
+                  BUILD_DIR: '{{.BUILD_DIRS.hip}}'
+            - task: build
+              vars:
+                  BUILD_DIR: '{{.BUILD_DIRS.hip}}'
+
     configure:
         desc: "Configure release build"
         platforms: [darwin, linux]
@@ -36,7 +46,7 @@ tasks:
         internal: true
         platforms: [darwin]
         cmd: >-
-            cmake --fresh {{.CMAKE_RELEASE_ARGS}}
+            cmake --fresh {{.CMAKE_RELEASE_ARGS}} -B {{.BUILD_DIR | shellQuote}}
             -DCMAKE_C_COMPILER=/usr/bin/clang
             -DCMAKE_CXX_COMPILER=/usr/bin/clang++
             -DCMAKE_C_COMPILER_LAUNCHER=ccache
@@ -47,13 +57,13 @@ tasks:
     configure:linux:
         internal: true
         platforms: [linux]
-        cmd: cmake --fresh {{.CMAKE_RELEASE_ARGS}} -DGGML_METAL=OFF
+        cmd: cmake --fresh {{.CMAKE_RELEASE_ARGS}} -B {{.BUILD_DIR | shellQuote}} -DGGML_METAL=OFF
 
     configure:hip:
         internal: true
         platforms: [linux]
         cmd: >-
-            cmake --fresh {{.CMAKE_RELEASE_ARGS}}
+            cmake --fresh {{.CMAKE_RELEASE_ARGS}} -B {{.BUILD_DIR | shellQuote}}
             -DGGML_METAL=OFF
             -DGGML_HIP=ON
             -DCMAKE_PREFIX_PATH={{.ROCM_ROOT | shellQuote}}

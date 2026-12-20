@@ -2,7 +2,10 @@
 version: "3"
 
 includes:
-    release: ./taskfiles/release.yml
+    release:
+        taskfile: ./taskfiles/release.yml
+        vars:
+            ROCM_ROOT: '{{.ROCM_ROOT}}'
     server:
         taskfile: ./taskfiles/server.yml
         vars:
@@ -17,7 +20,17 @@ vars:
             linux: build-linux
             hip: build-linux-hip
     BUILD_DIR: '{{.BUILD_DIR | default (index .BUILD_DIRS .BUILD_PROFILE) | default "build"}}'
-    ROCM_ROOT: '{{.ROCM_PATH | default "/opt/rocm"}}'
+    ROCM_ROOT:
+        sh: |
+            rocm_path={{.ROCM_PATH | default "" | shellQuote}}
+            local_sdk={{joinPath .ROOT_DIR "local/rocm" | shellQuote}}
+            if [ -n "$rocm_path" ]; then
+                printf '%s\n' "$rocm_path"
+            elif [ -d "$local_sdk" ]; then
+                cd "$local_sdk" && pwd -P
+            else
+                printf '%s\n' /opt/rocm
+            fi
 
 tasks:
     open-web-ui:up:
