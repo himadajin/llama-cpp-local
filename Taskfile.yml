@@ -2,41 +2,37 @@
 version: "3"
 
 includes:
+    release:
+        taskfile: ./taskfiles/release.yml
+        vars:
+            ROCM_ROOT: '{{.ROCM_ROOT}}'
     server:
         taskfile: ./taskfiles/server.yml
-        flatten: true
+        vars:
+            ROCM_ROOT: '{{.ROCM_ROOT}}'
 
 vars:
-    BUILD_DIR: build
+    BACKEND: '{{.BACKEND | default "auto"}}'
+    BUILD_PROFILE: '{{if and (eq OS "linux") (eq .BACKEND "hip")}}hip{{else}}{{OS}}{{end}}'
+    BUILD_DIRS:
+        map:
+            darwin: build
+            linux: build-linux
+            hip: build-linux-hip
+    BUILD_DIR: '{{.BUILD_DIR | default (index .BUILD_DIRS .BUILD_PROFILE) | default "build"}}'
+    ROCM_ROOT:
+        sh: |
+            rocm_path={{.ROCM_PATH | default "" | shellQuote}}
+            local_sdk={{joinPath .ROOT_DIR "local/rocm" | shellQuote}}
+            if [ -n "$rocm_path" ]; then
+                printf '%s\n' "$rocm_path"
+            elif [ -d "$local_sdk" ]; then
+                cd "$local_sdk" && pwd -P
+            else
+                printf '%s\n' /opt/rocm
+            fi
 
 tasks:
-    release:configure:
-        desc: "Configure release build"
-        vars:
-            cmake_args: >-
-                -G Ninja
-                -S llama.cpp
-                -B {{.BUILD_DIR}}
-                -DCMAKE_BUILD_TYPE=Release
-                -DCMAKE_C_COMPILER="/usr/bin/clang"
-                -DCMAKE_CXX_COMPILER="/usr/bin/clang++"
-                -DCMAKE_C_COMPILER_LAUNCHER="ccache"
-                -DCMAKE_CXX_COMPILER_LAUNCHER="ccache"
-                -DCMAKE_OSX_ARCHITECTURES=arm64
-                -DGGML_METAL=ON
-                -DGGML_NATIVE=ON
-                -DBUILD_SHARED_LIBS=OFF
-                -DLLAMA_OPENSSL=ON
-        cmd: cmake --fresh {{.cmake_args}}
-
-    release:build:
-        desc: "Build release"
-        cmd: cmake --build {{.BUILD_DIR}}
-
-    release:clean:
-        desc: "Clean release build"
-        cmd: cmake --build {{.BUILD_DIR}} --target clean
-
     open-web-ui:up:
         desc: "Run Open Web UI in foreground"
         cmd: docker compose up open-web-ui

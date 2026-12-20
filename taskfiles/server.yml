@@ -1,14 +1,22 @@
 version: "3"
 
 vars:
-    LLAMA_SERVER: "{{.BUILD_DIR}}/bin/llama-server"
+    LLAMA_SERVER: >-
+        {{if eq .BUILD_PROFILE "hip"}}
+        env LD_LIBRARY_PATH={{printf "%s/lib" .ROCM_ROOT | shellQuote}}"${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        {{end}}
+        {{printf "%s/bin/llama-server" .BUILD_DIR | shellQuote}}
     LLAMA_SERVER_COMMON_ARGS: >-
         --ctx-size 8192
         --gpu-layers all
         --jinja
 
 tasks:
-    server:hf:
+    list-devices:
+        desc: "List devices available to llama-server"
+        cmd: '{{.LLAMA_SERVER}} --list-devices'
+
+    hf:
         internal: true
         requires:
             vars:
@@ -20,7 +28,7 @@ tasks:
             --alias {{.ALIAS}}
             {{.LLAMA_SERVER_COMMON_ARGS}}
 
-    server:hf:translation:
+    hf:translation:
         internal: true
         requires:
             vars:
@@ -37,15 +45,15 @@ tasks:
             --repeat-penalty 1.05
             --n-predict 4096
 
-    server:lfm25-jp:
+    lfm25-jp:
         desc: "Run LFM2.5 1.2B JP server"
         cmds:
-            - task: server:hf
+            - task: hf
               vars:
                   HF_REPO: LiquidAI/LFM2.5-1.2B-JP-202606-GGUF:Q4_K_M
                   ALIAS: lfm25-12b-jp-202606-q4
 
-    server:lfm3-1.7b:
+    lfm3-1.7b:
         desc: "Run LFM3 1.7B server"
         cmd: >-
             {{.LLAMA_SERVER}}
@@ -56,26 +64,26 @@ tasks:
             --top-k 50
             --repeat-penalty 1.1
 
-    server:hy-mt3-1.8b:
+    hy-mt3-1.8b:
         desc: "Run Tencent Hy-MT3 1.8B translation server"
         cmds:
-            - task: server:hf:translation
+            - task: hf:translation
               vars:
                   HF_REPO: tencent/Hy-MT3-1.8B-GGUF:Q4_K_M
                   ALIAS: hy-mt3-1.8b-q4
 
-    server:hy-mt3-7b:
+    hy-mt3-7b:
         desc: "Run Tencent Hy-MT3 7B translation server"
         cmds:
-            - task: server:hf:translation
+            - task: hf:translation
               vars:
                   HF_REPO: tencent/Hy-MT3-7B-GGUF:Q4_K_M
                   ALIAS: hy-mt3-7b-q4
 
-    server:gemma4-12b-qat:
+    gemma4-12b-qat:
         desc: "Run Gemma 4 12B IT QAT server"
         cmds:
-            - task: server:hf
+            - task: hf
               vars:
                   HF_REPO: google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0
                   ALIAS: gemma4-12b-it-qat-q4

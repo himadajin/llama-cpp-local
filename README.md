@@ -4,11 +4,43 @@ A local workspace for building llama.cpp and running local GGUF models.
 
 ## Checkout and build
 
+Install CMake 3.24 or later, Ninja, and [Task](https://taskfile.dev/docs/installation).
+On Apple Silicon macOS, the build uses Apple Clang from the Xcode Command Line Tools, ccache, and Metal. Install OpenSSL 3 for HTTPS model downloads.
+On Linux (including WSL2), the default build uses CMake's default C/C++ compiler and the CPU backend.
+Install the build dependencies on Ubuntu 24.04.
+
+```sh
+sudo apt install build-essential cmake ninja-build libssl-dev
+```
+
 ```sh
 git submodule update --init llama.cpp
 task release:configure
 task release:build
 ```
+
+Build output goes to `build/` on macOS and `build-linux/` on Linux. The server tasks use the corresponding binary automatically.
+To limit build parallelism, run `CMAKE_BUILD_PARALLEL_LEVEL=4 task release:build`.
+
+## AMD GPU build on Linux
+
+Install the [ROCm SDK](https://github.com/ROCm/TheRock/blob/main/RELEASES.md#installing-multi-arch-tarballs) for your GPU, including the HIP compiler, hipBLAS, and rocBLAS. On WSL2, start from a shell with working [ROCDXG support](https://rocm.docs.amd.com/projects/rocm-cli/en/latest/install/wsl.html).
+Task uses `ROCM_PATH` when set, then `local/rocm` if it exists, then `/opt/rocm`.
+For a project-local SDK extracted to `local/rocm-10.2.0/`, create the link once:
+
+```sh
+ln -s rocm-10.2.0 local/rocm
+```
+
+The commands below target the Radeon RX 9070 XT (`gfx1201`). Use the architecture of your GPU if it differs.
+
+```sh
+task release:hip GPU_TARGETS=gfx1201
+task server:list-devices BACKEND=hip
+task server:lfm25-jp BACKEND=hip
+```
+
+HIP artifacts go to `build-linux-hip/`. Pass `BACKEND=hip` to the build, clean, and server tasks to select them. Run `release:hip` again after switching SDKs so the build and server tasks use the same SDK.
 
 ## Server tasks
 
@@ -22,7 +54,7 @@ Models are started with `llama-server -hf ...`, so model files do not need to be
 | `task server:hy-mt3-7b` | Higher-quality translation | `tencent/Hy-MT3-7B-GGUF:Q4_K_M` |
 | `task server:gemma4-12b-qat` | General chat and multimodal input | `google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0` |
 
-Run one task at a time on the default port. Use `build/bin/llama-server --cache-list` to see downloaded models.
+Run one task at a time on the default port. To see downloaded models, run `build/bin/llama-server --cache-list` on macOS or `build-linux/bin/llama-server --cache-list` on Linux.
 
 For [Hy-MT3](https://huggingface.co/tencent/Hy-MT3-7B-GGUF), specify the target language in the user message. For example, send the following prompt without a system message.
 
@@ -45,7 +77,7 @@ Important options:
 - `--model <path>` / `-m <path>`: local GGUF model file, if using a manually downloaded model.
 - `--alias <name>`: model id returned by `/v1/models`; this is the name shown in Open WebUI.
 - `--ctx-size <tokens>`: context window size for chat requests.
-- `--gpu-layers all`: offload all possible layers to GPU/Metal.
+- `--gpu-layers all`: offload all possible layers when the build has a usable GPU backend.
 - `--jinja`: use the model chat template; important for chat, reasoning, and tool-use behavior.
 - `--reasoning on`, `--reasoning-budget <tokens>`, `--reasoning-format deepseek-legacy`: thinking/reasoning settings when the model supports them.
 
