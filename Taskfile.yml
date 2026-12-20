@@ -7,35 +7,58 @@ includes:
         flatten: true
 
 vars:
-    BUILD_DIR: build
+    BACKEND: '{{.BACKEND | default "auto"}}'
+    BUILD_DIR: '{{if eq OS "linux"}}build-linux{{if eq .BACKEND "hip"}}-hip{{end}}{{else}}build{{end}}'
+    ROCM_ROOT: '{{.ROCM_PATH | default "/opt/rocm"}}'
 
 tasks:
     release:configure:
         desc: "Configure release build"
+        platforms: [darwin, linux]
+        requires:
+            vars:
+                - name: BACKEND
+                  enum: [auto, hip]
+        preconditions:
+            - sh: 'test {{OS}} = linux || test {{.BACKEND}} = auto'
+              msg: "The HIP build is available on Linux."
         vars:
             cmake_args: >-
                 -G Ninja
                 -S llama.cpp
-                -B {{.BUILD_DIR}}
+                -B {{.BUILD_DIR | shellQuote}}
                 -DCMAKE_BUILD_TYPE=Release
+                -DGGML_NATIVE=ON
+                -DBUILD_SHARED_LIBS=OFF
+                -DLLAMA_OPENSSL=ON
+                {{if eq OS "darwin"}}
                 -DCMAKE_C_COMPILER="/usr/bin/clang"
                 -DCMAKE_CXX_COMPILER="/usr/bin/clang++"
                 -DCMAKE_C_COMPILER_LAUNCHER="ccache"
                 -DCMAKE_CXX_COMPILER_LAUNCHER="ccache"
                 -DCMAKE_OSX_ARCHITECTURES=arm64
                 -DGGML_METAL=ON
-                -DGGML_NATIVE=ON
-                -DBUILD_SHARED_LIBS=OFF
-                -DLLAMA_OPENSSL=ON
+                {{else}}
+                -DGGML_METAL=OFF
+                {{if eq .BACKEND "hip"}}
+                -DGGML_HIP=ON
+                -DCMAKE_PREFIX_PATH={{.ROCM_ROOT | shellQuote}}
+                -DCMAKE_HIP_COMPILER_ROCM_ROOT={{.ROCM_ROOT | shellQuote}}
+                -DCMAKE_HIP_COMPILER={{print .ROCM_ROOT "/lib/llvm/bin/clang++" | shellQuote}}
+                {{if .GPU_TARGETS}}
+                -DCMAKE_HIP_ARCHITECTURES={{.GPU_TARGETS | shellQuote}}
+                {{end}}
+                {{end}}
+                {{end}}
         cmd: cmake --fresh {{.cmake_args}}
 
     release:build:
         desc: "Build release"
-        cmd: cmake --build {{.BUILD_DIR}}
+        cmd: cmake --build {{.BUILD_DIR | shellQuote}}
 
     release:clean:
         desc: "Clean release build"
-        cmd: cmake --build {{.BUILD_DIR}} --target clean
+        cmd: cmake --build {{.BUILD_DIR | shellQuote}} --target clean
 
     open-web-ui:up:
         desc: "Run Open Web UI in foreground"

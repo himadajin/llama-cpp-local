@@ -1,7 +1,11 @@
 version: "3"
 
 vars:
-    LLAMA_SERVER: "{{.BUILD_DIR}}/bin/llama-server"
+    LLAMA_SERVER: >-
+        {{if and (eq OS "linux") (eq .BACKEND "hip")}}
+        env LD_LIBRARY_PATH={{printf "%s/lib" .ROCM_ROOT | shellQuote}}"${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        {{end}}
+        {{printf "%s/bin/llama-server" .BUILD_DIR | shellQuote}}
     LLAMA_SERVER_COMMON_ARGS: >-
         --ctx-size 8192
         --gpu-layers all
