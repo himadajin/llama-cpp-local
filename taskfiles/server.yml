@@ -24,7 +24,7 @@ tasks:
                 - ALIAS
         cmd: >-
             {{.LLAMA_SERVER}}
-            -hf {{.HF_REPO}}
+            -hf {{.HF_REPO}}{{if .HF_FILE}} --hf-file {{.HF_FILE | shellQuote}}{{end}}
             --alias {{.ALIAS}}
             {{.LLAMA_SERVER_COMMON_ARGS}}
 
@@ -87,3 +87,12 @@ tasks:
               vars:
                   HF_REPO: google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0
                   ALIAS: gemma4-12b-it-qat-q4
+
+    gemma4-26b-a4b-qat:
+        desc: "Run Gemma 4 26B A4B IT QAT server"
+        cmds:
+            - task: hf
+              vars:
+                  HF_REPO: google/gemma-4-26B-A4B-it-qat-q4_0-gguf
+                  HF_FILE: gemma-4-26B_q4_0-it.gguf
+                  ALIAS: gemma4-26b-a4b-it-qat-q4

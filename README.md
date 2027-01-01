@@ -33,6 +33,7 @@ Models are started with `llama-server -hf ...`, so model files do not need to be
 | `task server:hy-mt3-1.8b` | Fast translation | `tencent/Hy-MT3-1.8B-GGUF:Q4_K_M` |
 | `task server:hy-mt3-7b` | Higher-quality translation | `tencent/Hy-MT3-7B-GGUF:Q4_K_M` |
 | `task server:gemma4-12b-qat` | General chat and multimodal input | `google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0` |
+| `task server:gemma4-26b-a4b-qat` | General chat and multimodal input | `google/gemma-4-26B-A4B-it-qat-q4_0-gguf` |
 
 Run one task at a time on the default port. To see downloaded models, run `build/bin/llama-server --cache-list` on macOS or `build-linux/bin/llama-server --cache-list` on Linux.
 
